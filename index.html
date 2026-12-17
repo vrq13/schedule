@@ -12,7 +12,6 @@
     --accent2: #22c55e;
     --text: #e8ecff;
     --muted: #8b93b8;
-    --danger: #ef4444;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -72,7 +71,7 @@
   }
 
   .lesson-number {
-    font-size: 96px;
+    font-size: 80px;
     font-weight: 800;
     line-height: 1;
     color: var(--accent);
@@ -121,7 +120,7 @@
 
   @media (max-width: 480px) {
     .clock { font-size: 48px; }
-    .lesson-number { font-size: 72px; }
+    .lesson-number { font-size: 64px; }
     .app { padding: 28px 20px; }
   }
 </style>
@@ -145,18 +144,24 @@
 
 <script>
 /* =========================================================
-   РАСПИСАНИЕ УРОКОВ
+   РАСПИСАНИЕ УРОКОВ (по фото с доски)
    Формат: { number, start: "HH:MM", end: "HH:MM", name }
-   Просто отредактируйте этот массив под себя.
    ========================================================= */
 const SCHEDULE = [
-  { number: 1, start: "08:30", end: "09:15", name: "Математика" },
-  { number: 2, start: "09:25", end: "10:10", name: "Русский язык" },
-  { number: 3, start: "10:20", end: "11:05", name: "Литература" },
-  { number: 4, start: "11:20", end: "12:05", name: "История" },
-  { number: 5, start: "12:15", end: "13:00", name: "Физика" },
-  { number: 6, start: "13:10", end: "13:55", name: "Химия" },
-  { number: 7, start: "14:05", end: "14:50", name: "Информатика" }
+  // --- 1 СМЕНА (уроки 1–6) ---
+  { number: 1, start: "08:15", end: "08:55", name: "1 урок 1 смены" },
+  { number: 2, start: "09:05", end: "09:55", name: "2 урок 1 смены" },
+  { number: 3, start: "10:00", end: "10:40", name: "3 урок 1 смены" },
+  { number: 4, start: "10:50", end: "11:30", name: "4 урок 1 смены" },
+  { number: 5, start: "11:45", end: "12:25", name: "5 урок 1 смены" },
+  { number: 6, start: "12:30", end: "13:10", name: "6 урок 1 смены" },
+
+  // --- 2 СМЕНА (уроки 0–4) ---
+  { number: 0, start: "13:15", end: "13:55", name: "0 урок 2 смены" },
+  { number: 1, start: "14:00", end: "14:40", name: "1 урок 2 смены" },
+  { number: 2, start: "14:55", end: "15:35", name: "2 урок 2 смены" },
+  { number: 3, start: "15:50", end: "16:30", name: "3 урок 2 смены" },
+  { number: 4, start: "16:40", end: "17:20", name: "4 урок 2 смены" }
 ];
 
 /* ---------- утилиты ---------- */
@@ -171,13 +176,7 @@ function formatHMS(date) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-function formatHM(minutesFromMidnight) {
-  const h = Math.floor(minutesFromMidnight / 60);
-  const m = minutesFromMidnight % 60;
-  return `${pad(h)}:${pad(m)}`;
-}
-
-/* ---------- основные элементы ---------- */
+/* ---------- элементы ---------- */
 const clockEl = document.getElementById("clock");
 const dateEl = document.getElementById("date");
 const numEl = document.getElementById("lessonNumber");
@@ -219,7 +218,6 @@ function update() {
     statusEl.classList.add("active");
     barEl.style.width = Math.min(100, (passed / total) * 100) + "%";
   } else {
-    // Проверяем, был ли текущий урок последним или он ещё впереди
     const next = SCHEDULE_MILLIS.find(l => nowMin < l.startMin);
 
     numEl.textContent = "—";
