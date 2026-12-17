@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Уроки сейчас</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --card: #1a1f35;
+    --accent: #4f8cff;
+    --accent2: #22c55e;
+    --text: #e8ecff;
+    --muted: #8b93b8;
+    --danger: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1b2140, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 24px;
+    padding: 36px 32px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    text-align: center;
+  }
+
+  .clock {
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, #9fb4ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1;
+  }
+
+  .date {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin: 28px 0;
+  }
+
+  .label {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .lesson-number {
+    font-size: 96px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lesson-number.idle { color: var(--muted); }
+
+  .lesson-name {
+    margin-top: 12px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .status {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .status.active { color: var(--accent2); }
+
+  .progress {
+    margin-top: 20px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s linear;
+  }
+
+  .next {
+    margin-top: 18px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .next b { color: var(--text); }
+
+  @media (max-width: 480px) {
+    .clock { font-size: 48px; }
+    .lesson-number { font-size: 72px; }
+    .app { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date"></div>
+
+    <div class="divider"></div>
+
+    <div class="label">Сейчас идёт</div>
+    <div class="lesson-number idle" id="lessonNumber">—</div>
+    <div class="lesson-name" id="lessonName">Уроков нет</div>
+    <div class="status" id="status">—</div>
+
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+    <div class="next" id="next"></div>
+  </div>
+
+<script>
+/* =========================================================
+   РАСПИСАНИЕ УРОКОВ
+   Формат: { number, start: "HH:MM", end: "HH:MM", name }
+   Просто отредактируйте этот массив под себя.
+   ========================================================= */
+const SCHEDULE = [
+  { number: 1, start: "08:30", end: "09:15", name: "Математика" },
+  { number: 2, start: "09:25", end: "10:10", name: "Русский язык" },
+  { number: 3, start: "10:20", end: "11:05", name: "Литература" },
+  { number: 4, start: "11:20", end: "12:05", name: "История" },
+  { number: 5, start: "12:15", end: "13:00", name: "Физика" },
+  { number: 6, start: "13:10", end: "13:55", name: "Химия" },
+  { number: 7, start: "14:05", end: "14:50", name: "Информатика" }
+];
+
+/* ---------- утилиты ---------- */
+function toMinutes(str) {
+  const [h, m] = str.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function formatHMS(date) {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function formatHM(minutesFromMidnight) {
+  const h = Math.floor(minutesFromMidnight / 60);
+  const m = minutesFromMidnight % 60;
+  return `${pad(h)}:${pad(m)}`;
+}
+
+/* ---------- основные элементы ---------- */
+const clockEl = document.getElementById("clock");
+const dateEl = document.getElementById("date");
+const numEl = document.getElementById("lessonNumber");
+const nameEl = document.getElementById("lessonName");
+const statusEl = document.getElementById("status");
+const barEl = document.getElementById("progressBar");
+const nextEl = document.getElementById("next");
+
+const SCHEDULE_MILLIS = SCHEDULE.map(l => ({
+  ...l,
+  startMin: toMinutes(l.start),
+  endMin: toMinutes(l.end)
+})).sort((a, b) => a.startMin - b.startMin);
+
+const weekDays = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+/* ---------- обновление ---------- */
+function update() {
+  const now = new Date();
+
+  clockEl.textContent = formatHMS(now);
+  dateEl.textContent = `${weekDays[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+
+  const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+  // Ищем текущий урок
+  const current = SCHEDULE_MILLIS.find(l => nowMin >= l.startMin && nowMin < l.endMin);
+
+  if (current) {
+    const total = current.endMin - current.startMin;
+    const passed = nowMin - current.startMin;
+    const left = Math.ceil(current.endMin - nowMin);
+
+    numEl.textContent = current.number;
+    numEl.classList.remove("idle");
+    nameEl.textContent = current.name;
+    statusEl.textContent = `Идёт урок · до конца ${left} мин`;
+    statusEl.classList.add("active");
+    barEl.style.width = Math.min(100, (passed / total) * 100) + "%";
+  } else {
+    // Проверяем, был ли текущий урок последним или он ещё впереди
+    const next = SCHEDULE_MILLIS.find(l => nowMin < l.startMin);
+
+    numEl.textContent = "—";
+    numEl.classList.add("idle");
+    statusEl.classList.remove("active");
+
+    if (next) {
+      const until = Math.ceil(next.startMin - nowMin);
+      nameEl.textContent = "Перемена";
+      statusEl.textContent = `Следующий урок через ${until} мин`;
+      barEl.style.width = "0%";
+    } else {
+      nameEl.textContent = "Уроков нет";
+      statusEl.textContent = "Занятия завершены";
+      barEl.style.width = "0%";
+    }
+  }
+
+  // Информация о следующем уроке
+  const nextLesson = SCHEDULE_MILLIS.find(l => nowMin < l.startMin);
+  if (nextLesson) {
+    nextEl.innerHTML = `Следующий: <b>№${nextLesson.number} · ${nextLesson.name}</b> в ${nextLesson.start}`;
+  } else if (current) {
+    nextEl.innerHTML = `Это последний урок сегодня`;
+  } else {
+    nextEl.innerHTML = ``;
+  }
+}
+
+update();
+setInterval(update, 1000);
+</script>
+</body>
+</html>
