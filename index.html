@@ -6,19 +6,20 @@
 <title>Уроки сейчас</title>
 <style>
   :root {
-    --bg: #0f1220;
-    --card: #1a1f35;
-    --accent: #4f8cff;
-    --accent2: #22c55e;
-    --text: #e8ecff;
-    --muted: #8b93b8;
+    --bg: #ffffff;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent2: #16a34a;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at 20% 0%, #1b2140, var(--bg) 60%);
+    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
     display: flex;
@@ -31,10 +32,10 @@
     width: 100%;
     max-width: 520px;
     background: var(--card);
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
     border-radius: 24px;
     padding: 36px 32px;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.06);
     text-align: center;
   }
 
@@ -43,10 +44,7 @@
     font-weight: 700;
     letter-spacing: 2px;
     font-variant-numeric: tabular-nums;
-    background: linear-gradient(180deg, #fff, #9fb4ff);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--text);
     line-height: 1;
   }
 
@@ -58,7 +56,7 @@
 
   .divider {
     height: 1px;
-    background: rgba(255,255,255,0.08);
+    background: var(--border);
     margin: 28px 0;
   }
 
@@ -98,7 +96,7 @@
     margin-top: 20px;
     height: 10px;
     border-radius: 999px;
-    background: rgba(255,255,255,0.08);
+    background: #f3f4f6;
     overflow: hidden;
   }
 
@@ -144,8 +142,7 @@
 
 <script>
 /* =========================================================
-   РАСПИСАНИЕ УРОКОВ (по фото с доски)
-   Формат: { number, start: "HH:MM", end: "HH:MM", name }
+   РАСПИСАНИЕ УРОКОВ
    ========================================================= */
 const SCHEDULE = [
   // --- 1 СМЕНА (уроки 1–6) ---
@@ -203,7 +200,6 @@ function update() {
 
   const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
 
-  // Ищем текущий урок
   const current = SCHEDULE_MILLIS.find(l => nowMin >= l.startMin && nowMin < l.endMin);
 
   if (current) {
@@ -236,7 +232,6 @@ function update() {
     }
   }
 
-  // Информация о следующем уроке
   const nextLesson = SCHEDULE_MILLIS.find(l => nowMin < l.startMin);
   if (nextLesson) {
     nextEl.innerHTML = `Следующий: <b>№${nextLesson.number} · ${nextLesson.name}</b> в ${nextLesson.start}`;
